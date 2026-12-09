@@ -461,6 +461,7 @@ class Ui_splitFinder(object):
 
 import resources_rc
 
+
 if __name__ == "__main__":
     import sys
 

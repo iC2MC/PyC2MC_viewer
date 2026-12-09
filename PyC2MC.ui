@@ -11097,7 +11097,7 @@ QCheckBox::indicator:checked {
                                  <property name="maximumSize">
                                   <size>
                                    <width>220</width>
-                                   <height>70</height>
+                                   <height>90</height>
                                   </size>
                                  </property>
                                  <property name="font">
@@ -11158,6 +11158,24 @@ QCheckBox::indicator:checked {
                                     </property>
                                     <property name="text">
                                      <string>One by One</string>
+                                    </property>
+                                   </widget>
+                                  </item>
+                                  <item row="1" column="0" colspan="2">
+                                   <widget class="QRadioButton" name="radio_one_figure_per_sample">
+                                    <property name="font">
+                                     <font>
+                                      <family>Segoe UI</family>
+                                      <pointsize>10</pointsize>
+                                      <weight>50</weight>
+                                      <bold>false</bold>
+                                     </font>
+                                    </property>
+                                    <property name="styleSheet">
+                                     <string notr="true"/>
+                                    </property>
+                                    <property name="text">
+                                     <string>1 figure/sample</string>
                                     </property>
                                    </widget>
                                   </item>
@@ -11371,7 +11389,7 @@ QCheckBox::indicator:checked {
                                  <property name="maximumSize">
                                   <size>
                                    <width>220</width>
-                                   <height>70</height>
+                                   <height>90</height>
                                   </size>
                                  </property>
                                  <property name="font">
@@ -12554,6 +12572,80 @@ QCheckBox::indicator:checked {
                                  </layout>
                                 </widget>
                                </item>
+                               <item row="2" column="2">
+                                <widget class="QGroupBox" name="groupBox_display_spectrum_compare">
+                                 <property name="minimumSize">
+                                  <size>
+                                   <width>230</width>
+                                   <height>0</height>
+                                  </size>
+                                 </property>
+                                 <property name="maximumSize">
+                                  <size>
+                                   <width>242</width>
+                                   <height>70</height>
+                                  </size>
+                                 </property>
+                                 <property name="font">
+                                  <font>
+                                   <family>Segoe UI</family>
+                                   <pointsize>10</pointsize>
+                                   <weight>75</weight>
+                                   <bold>true</bold>
+                                  </font>
+                                 </property>
+                                 <property name="styleSheet">
+                                  <string notr="true"/>
+                                 </property>
+                                 <property name="title">
+                                  <string>Display samples:</string>
+                                 </property>
+                                 <layout class="QGridLayout" name="gridLayout_display_spectrum_compare">
+                                  <property name="topMargin">
+                                   <number>20</number>
+                                  </property>
+                                  <item row="0" column="0">
+                                   <widget class="QRadioButton" name="radio_spectrum_together">
+                                    <property name="font">
+                                     <font>
+                                      <family>Segoe UI</family>
+                                      <pointsize>10</pointsize>
+                                      <weight>50</weight>
+                                      <bold>false</bold>
+                                     </font>
+                                    </property>
+                                    <property name="styleSheet">
+                                     <string notr="true"/>
+                                    </property>
+                                    <property name="text">
+                                     <string>Together</string>
+                                    </property>
+                                    <property name="checked">
+                                     <bool>true</bool>
+                                    </property>
+                                   </widget>
+                                  </item>
+                                  <item row="0" column="1">
+                                   <widget class="QRadioButton" name="radio_spectrum_one_figure_per_sample">
+                                    <property name="font">
+                                     <font>
+                                      <family>Segoe UI</family>
+                                      <pointsize>10</pointsize>
+                                      <weight>50</weight>
+                                      <bold>false</bold>
+                                     </font>
+                                    </property>
+                                    <property name="styleSheet">
+                                     <string notr="true"/>
+                                    </property>
+                                    <property name="text">
+                                     <string>1 figure/sample</string>
+                                    </property>
+                                   </widget>
+                                  </item>
+                                 </layout>
+                                </widget>
+                               </item>
                                <item row="3" column="2">
                                 <spacer name="verticalSpacer_5">
                                  <property name="orientation">
@@ -12562,7 +12654,7 @@ QCheckBox::indicator:checked {
                                  <property name="sizeHint" stdset="0">
                                   <size>
                                    <width>20</width>
-                                   <height>201</height>
+                                   <height>155</height>
                                   </size>
                                  </property>
                                 </spacer>
@@ -19135,6 +19227,49 @@ border-radius: 4px;</string>
                            </widget>
                           </item>
                           <item row="0" column="3">
+                           <widget class="QPushButton" name="plot_compare_save">
+                            <property name="sizePolicy">
+                             <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                              <horstretch>0</horstretch>
+                              <verstretch>0</verstretch>
+                             </sizepolicy>
+                            </property>
+                            <property name="minimumSize">
+                             <size>
+                              <width>150</width>
+                              <height>30</height>
+                             </size>
+                            </property>
+                            <property name="maximumSize">
+                             <size>
+                              <width>235</width>
+                              <height>16777215</height>
+                             </size>
+                            </property>
+                            <property name="font">
+                             <font>
+                              <family>Segoe UI</family>
+                              <pointsize>10</pointsize>
+                              <weight>75</weight>
+                              <italic>false</italic>
+                              <bold>true</bold>
+                             </font>
+                            </property>
+                            <property name="styleSheet">
+                             <string notr="true"/>
+                            </property>
+                            <property name="text">
+                             <string>Plot and Save as PNG</string>
+                            </property>
+                            <property name="autoDefault">
+                             <bool>false</bool>
+                            </property>
+                            <property name="default">
+                             <bool>false</bool>
+                            </property>
+                           </widget>
+                          </item>
+                          <item row="0" column="4">
                            <spacer name="horizontalSpacer_4">
                             <property name="orientation">
                              <enum>Qt::Horizontal</enum>
