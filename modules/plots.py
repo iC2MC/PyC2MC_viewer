@@ -25,6 +25,8 @@ class PlotsMixin:
                 return
 
             fig, ax = plt.subplots()
+            bar_containers = []
+            tooltip_text = {}
 
             for item_class in item_classes:
                 data_selected = item_class.data(self.USERDATA_ROLE)
@@ -58,7 +60,7 @@ class PlotsMixin:
                     )
                     if self.ui.radio_comp_int.isChecked():
                         y_label = "Relative intensity (%)"
-                        ax.bar(
+                        bars = ax.bar(
                             data["variable"],
                             data["value"],
                             yerr=data["std_dev_rel"],
@@ -66,21 +68,17 @@ class PlotsMixin:
                             ecolor="black",
                             capsize=capsize,
                         )
-                        mplcursors.cursor(multiple=True).connect(
-                            "add",
-                            lambda sel: sel.annotation.set_text(
-                                f"{data['variable'].iloc[sel.target.index]}: Rel. Intensity  = {round(data['value'].iloc[sel.target.index],2)}%, std deviation = {round(data['std_dev_rel'].iloc[sel.target.index],2)}%"
-                            ),
-                        )
+                        labels = [
+                            f"{row['variable']}: Rel. Intensity  = {round(row['value'],2)}%, std deviation = {round(row['std_dev_rel'],2)}%"
+                            for _, row in data.iterrows()
+                        ]
                     elif self.ui.radio_comp_nb.isChecked():
                         y_label = "Number of attribution (%)"
-                        ax.bar(data["variable"], data["number"])
-                        mplcursors.cursor(multiple=True).connect(
-                            "add",
-                            lambda sel: sel.annotation.set_text(
-                                f"{data['variable'].iloc[sel.target.index]}: Count  = {int(data['number'].iloc[sel.target.index])}"
-                            ),
-                        )
+                        bars = ax.bar(data["variable"], data["number"])
+                        labels = [
+                            f"{row['variable']}: Count  = {int(row['number'])}"
+                            for _, row in data.iterrows()
+                        ]
                 else:
                     if self.ui.radio_classes.isChecked():
                         data = data[~data["variable"].str.contains("x")]
@@ -101,14 +99,12 @@ class PlotsMixin:
                         data = data.sort_values("value", ascending=False).reset_index(
                             drop=True
                         )
-                        ax.bar(data["variable"], data["value"])
+                        bars = ax.bar(data["variable"], data["value"])
                         y_label = "Relative intensity (%)"
-                        mplcursors.cursor(multiple=True).connect(
-                            "add",
-                            lambda sel: sel.annotation.set_text(
-                                f"{data['variable'].iloc[sel.target.index]}: Rel. Intensity  = {round(data['value'].iloc[sel.target.index],2)}%"
-                            ),
-                        )
+                        labels = [
+                            f"{row['variable']}: Rel. Intensity  = {round(row['value'],2)}%"
+                            for _, row in data.iterrows()
+                        ]
                     elif self.ui.radio_comp_nb.isChecked():
                         data["number"] = (
                             data["number"].div(data["number"].sum(axis=0)) * 100
@@ -116,14 +112,22 @@ class PlotsMixin:
                         data = data.sort_values("number", ascending=False).reset_index(
                             drop=True
                         )
-                        ax.bar(data["variable"], data["number"])
+                        bars = ax.bar(data["variable"], data["number"])
                         y_label = "Number of attribution (%)"
-                        mplcursors.cursor(multiple=True).connect(
-                            "add",
-                            lambda sel: sel.annotation.set_text(
-                                f"{data['variable'].iloc[sel.target.index]}: Nb. Attrib.  = {int(data['number'].iloc[sel.target.index])}%"
-                            ),
-                        )
+                        labels = [
+                            f"{row['variable']}: Nb. Attrib.  = {int(row['number'])}%"
+                            for _, row in data.iterrows()
+                        ]
+
+                bar_containers.append(bars)
+                tooltip_text.update(zip(bars, labels))
+
+            mplcursors.cursor(bar_containers, multiple=True).connect(
+                "add",
+                lambda sel: sel.annotation.set_text(
+                    tooltip_text[sel.artist[sel.target.index]]
+                ),
+            )
 
             plt.suptitle("Heteroatom class distribution", fontsize=font_size + 2)
             plt.ylabel(f"{y_label}", fontsize=font_size + 2)
@@ -133,6 +137,7 @@ class PlotsMixin:
             )
             plt.xticks(fontsize=font_size)
             plt.yticks(fontsize=font_size)
+            fit_xtick_labels(ax)
             plt.show()
 
         ##############
@@ -208,7 +213,7 @@ class PlotsMixin:
                             x=x_data,
                             y=y_data,
                             d_color=third_dim,
-                            size=(dot_size) * third_dim,
+                            size=scale_dot_size(dot_size, third_dim),
                             dot_type=self.dot_type,
                             edge=self.edge,
                             cmap=self.color_map,
@@ -252,7 +257,7 @@ class PlotsMixin:
                                 self.pos().x() + 940, self.pos().y() + 200, 640, 545
                             )
                         if "m/z" in frames:
-                            mplcursors.cursor(multiple=True).connect(
+                            mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                                 "add",
                                 lambda sel: sel.annotation.set_text(
                                     frames["molecular_formula"].iloc[sel.target.index]
@@ -347,7 +352,7 @@ class PlotsMixin:
                             mngr.window.setGeometry(
                                 self.pos().x() + 940, self.pos().y() + 200, 640, 545
                             )
-                        mplcursors.cursor(multiple=True).connect(
+                        mplcursors.cursor(plt.gca().containers, multiple=True).connect(
                             "add",
                             lambda sel: sel.annotation.set_text(
                                 "Intensity = "
@@ -448,7 +453,7 @@ class PlotsMixin:
             plt.gca().legend(handles=leg, fontsize=font_size - 2)
             plt.xlabel("m/z", fontsize=font_size + 2, style="italic")
             plt.ylabel("Intensity", fontsize=font_size + 2)
-            cursor = mplcursors.cursor(multiple=True)
+            cursor = mplcursors.cursor(plt.gca(), multiple=True)
 
             @cursor.connect("add")
             def on_add(sel):
@@ -752,7 +757,7 @@ class PlotsMixin:
                     plt.suptitle(f"{title}", fontsize=font_size + 4, y=0.98, x=0.45)
                     plt.xlabel(x_label, fontsize=font_size + 2)
                     plt.ylabel(y_label, fontsize=font_size + 2)
-                    cursor = mplcursors.cursor(multiple=True)
+                    cursor = mplcursors.cursor(plt.gca().containers, multiple=True)
 
                     @cursor.connect("add")
                     def on_add(sel):
@@ -947,11 +952,9 @@ class PlotsMixin:
 
             def Anim(frames):
                 if gif == False:
-                    fig = plt.figure()
-                    transf = fig.transFigure
+                    plt.figure()
                 else:
                     Figure.clear()
-                    transf = Figure.transFigure
                 frames.sort_values(
                     by=["third_dimension", "Normalized_intensity"],
                     ascending=[True, True],
@@ -1032,22 +1035,14 @@ class PlotsMixin:
                 plt.ylabel("DBE", fontsize=font_size + 4)
                 plt.xticks(fontsize=font_size)
                 plt.yticks(fontsize=font_size)
-                plt.text(
-                    0.68,
-                    0.9,
-                    dbe_text,
-                    horizontalalignment="center",
-                    verticalalignment="center",
-                    fontsize=font_size - 1,
-                    transform=transf,
-                )
+                plt.gca().set_title(dbe_text, loc="right", fontsize=font_size - 1)
                 if gif == False:
                     mngr = plt.get_current_fig_manager()
                     mngr.window.setGeometry(
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
@@ -1260,7 +1255,7 @@ class PlotsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
@@ -1506,7 +1501,7 @@ class PlotsMixin:
             if plt.get_fignums():
                 plt.close("all")
         font_size = int(self.ui.font_size.text())
-        dot_size = int(self.ui.dot_size.text())
+        dot_size = float(self.ui.dot_size.text())
         volc_data = self.volc_data.copy()  # Retrieves data
 
         list_samp_1 = []  # Sample 1 selection
@@ -1532,6 +1527,7 @@ class PlotsMixin:
         volc_data.sort_values(by="fc", inplace=True)
         volc_data["p"] = -np.log10(volc_data["p"])
         plt.figure()
+        tooltip_data = {}
         if self.ui.cb_significancy_volc.isChecked():
             if self.ui.cb_005.isChecked():
                 pmin = 0.05
@@ -1572,8 +1568,10 @@ class PlotsMixin:
                 grey_data_all["fc"],
                 grey_data_all["p"],
                 d_color="grey",
+                size=dot_size,
                 alpha=0.5,
             )
+            tooltip_data[plt.gci()] = grey_data_all
 
         if self.ui.volc_color_classes.isChecked():
             if self.ui.cb_volc_sort.isChecked():
@@ -1584,13 +1582,14 @@ class PlotsMixin:
                 scatter = plt.scatter(
                     to_plot["fc"],
                     to_plot["p"],
-                    s=dot_size * 0.75,
+                    s=dot_size,
                     c=to_plot["family_color"].astype(str),
                     label=fam,
                     edgecolor="black",
                     linewidths=0.75,
                     alpha=0.8,
                 )
+                tooltip_data[scatter] = to_plot
         elif self.ui.volc_color_dbe.isChecked():
             if self.ui.cb_volc_sort.isChecked():
                 volc_data.sort_values("DBE", inplace=True)
@@ -1599,8 +1598,10 @@ class PlotsMixin:
                 volc_data["fc"],
                 volc_data["p"],
                 d_color=volc_data["DBE"],
+                size=dot_size,
                 cmap=self.color_map,
             )
+            tooltip_data[plt.gci()] = volc_data
             cbar = plt.colorbar()
             cbar.set_label(
                 "DBE",
@@ -1619,8 +1620,10 @@ class PlotsMixin:
                 volc_data["fc"],
                 volc_data["p"],
                 d_color=volc_data["m/z"],
+                size=dot_size,
                 cmap=self.color_map,
             )
+            tooltip_data[plt.gci()] = volc_data
             cbar = plt.colorbar()
             cbar.set_label(
                 "m/z",
@@ -1639,8 +1642,10 @@ class PlotsMixin:
                 volc_data["fc"],
                 volc_data["p"],
                 d_color=volc_data["O/C"],
+                size=dot_size,
                 cmap=self.color_map,
             )
+            tooltip_data[plt.gci()] = volc_data
             cbar = plt.colorbar()
             cbar.set_label(
                 "O/C",
@@ -1714,24 +1719,13 @@ class PlotsMixin:
             horizontalalignment="left",
         )
         plt.legend(fontsize=font_size - 4)
-        try:
-            volc_data["sum_formula"]
-            mplcursors.cursor(multiple=True).connect(
-                "add",
-                lambda sel: sel.annotation.set_text(
-                    volc_data["sum_formula"].iloc[sel.target.index]
-                ),
-            )
-        except:
-            try:
-                mplcursors.cursor(multiple=True).connect(
-                    "add",
-                    lambda sel: sel.annotation.set_text(
-                        volc_data["m/z"].iloc[sel.target.index]
-                    ),
-                )
-            except:
-                return
+        tooltip_column = "sum_formula" if "sum_formula" in volc_data else "m/z"
+        mplcursors.cursor(tooltip_data, multiple=True).connect(
+            "add",
+            lambda sel: sel.annotation.set_text(
+                tooltip_data[sel.artist][tooltip_column].iloc[sel.target.index]
+            ),
+        )
 
         mngr = plt.get_current_fig_manager()
         mngr.window.setGeometry(self.pos().x() + 640, self.pos().y() + 200, 640, 545)

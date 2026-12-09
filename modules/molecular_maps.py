@@ -238,11 +238,15 @@ class MolecularMapsMixin:
                         - (n_sample)
                         + sample_2,
                     ].astype(float)
+                    size = scale_dot_size(self.d_size, size)
+                    size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                    size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
                 else:
                     size = self.d_size
                     size_inf_neg = self.d_size
                     size_inf_pos = self.d_size
 
+                tooltip_data = {}
                 if self.ui.fc_all_dbe.isChecked():
                     plot_fun(
                         "scatter",
@@ -253,6 +257,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_neg,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_neg
                     plot_fun(
                         "scatter",
                         x=frames.data_inf_pos["C"],
@@ -262,6 +267,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_pos,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_pos
                 # plot_fun("scatter",x=frames.data_extract["C"],y=frames.data_extract["DBE"],d_color=frames.data_extract["fc"],dot_type=self.dot_type,edge=self.edge,cmap="RdYlGn",size = size)
                 plt.scatter(
                     frames.data_extract["C"],
@@ -274,6 +280,7 @@ class MolecularMapsMixin:
                     edgecolor="black",
                     linewidths=0.7,
                 )
+                tooltip_data[plt.gci()] = frames.data_extract
 
                 if self.ui.C_min_DBE_compare.text():
                     C_min = float(self.ui.C_min_DBE_compare.text())
@@ -356,18 +363,18 @@ class MolecularMapsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 800, 680
                     )
                 if "m/z" in frames.data_extract:
-                    mplcursors.cursor(multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            frames.data_extract["molecular_formula"].iloc[
-                                sel.target.index
-                            ]
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", #C = "
-                            + str(frames.data_extract["C"].iloc[sel.target.index])
+                            + str(data["C"].iloc[sel.target.index])
                             + ", DBE = "
-                            + str(frames.data_extract["DBE"].iloc[sel.target.index])
-                        ),
-                    )
+                            + str(data["DBE"].iloc[sel.target.index])
+                        )
 
         if gif == False:
             for i in frames:
@@ -531,11 +538,15 @@ class MolecularMapsMixin:
                         - (n_sample)
                         + sample_2,
                     ].astype(float)
+                    size = scale_dot_size(self.d_size, size)
+                    size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                    size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
                 else:
                     size = self.d_size
                     size_inf_neg = self.d_size
                     size_inf_pos = self.d_size
 
+                tooltip_data = {}
                 if self.ui.fc_all_vk.isChecked():
                     plot_fun(
                         "scatter",
@@ -546,6 +557,9 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_neg,
                     )
+                    tooltip_data[plt.gci()] = (
+                        frames.data_inf_n, frames.x_axes_n, frames.y_axes_n
+                    )
                     plot_fun(
                         "scatter",
                         x=frames.x_axes_p,
@@ -554,6 +568,9 @@ class MolecularMapsMixin:
                         dot_type=self.dot_type,
                         edge=self.edge,
                         size=size_inf_pos,
+                    )
+                    tooltip_data[plt.gci()] = (
+                        frames.data_inf_p, frames.x_axes_p, frames.y_axes_p
                     )
 
                 plot_fun(
@@ -565,6 +582,9 @@ class MolecularMapsMixin:
                     edge=self.edge,
                     cmap="RdYlGn",
                     size=size,
+                )
+                tooltip_data[plt.gci()] = (
+                    frames.data_extract, frames.x_axes, frames.y_axes
                 )
 
                 if self.ui.x_min_VK_compare.text():
@@ -629,20 +649,22 @@ class MolecularMapsMixin:
                 mngr.window.setGeometry(
                     self.pos().x() + 640, self.pos().y() + 200, 800, 680
                 )
-                mplcursors.cursor(multiple=True).connect(
-                    "add",
-                    lambda sel: sel.annotation.set_text(
-                        frames.data_extract["molecular_formula"].iloc[sel.target.index]
+                cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                @cursor.connect("add")
+                def on_add(sel):
+                    data, x_values, y_values = tooltip_data[sel.artist]
+                    sel.annotation.set_text(
+                        data["molecular_formula"].iloc[sel.target.index]
                         + ", "
                         + str(x_label)
                         + " : "
-                        + str(round(frames.x_axes.iloc[sel.target.index], 4))
+                        + str(round(x_values.iloc[sel.target.index], 4))
                         + ", "
                         + str(y_label)
                         + " = "
-                        + str(round(frames.y_axes.iloc[sel.target.index], 4))
-                    ),
-                )
+                        + str(round(y_values.iloc[sel.target.index], 4))
+                    )
 
         if gif == False:
             for i in frames:
@@ -901,11 +923,15 @@ class MolecularMapsMixin:
                         - (n_sample)
                         + sample_2,
                     ].astype(float)
+                    size = scale_dot_size(self.d_size, size)
+                    size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                    size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
                 else:
                     size = self.d_size
                     size_inf_neg = self.d_size
                     size_inf_pos = self.d_size
 
+                tooltip_data = {}
                 if self.ui.fc_all_kmd.isChecked():
                     plot_fun(
                         "scatter",
@@ -916,6 +942,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_neg,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_neg
                     plot_fun(
                         "scatter",
                         x=frames.data_inf_pos["Kendrick nominal mass"],
@@ -925,6 +952,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_pos,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_pos
                 # plot_fun("scatter",x=frames.data_extract["C"],y=frames.data_extract["DBE"],d_color=frames.data_extract["fc"],dot_type=self.dot_type,edge=self.edge,cmap="RdYlGn",size = size)
                 plt.scatter(
                     frames.data_extract["Kendrick nominal mass"],
@@ -937,6 +965,7 @@ class MolecularMapsMixin:
                     edgecolor="black",
                     linewidths=0.7,
                 )
+                tooltip_data[plt.gci()] = frames.data_extract
 
                 if self.ui.x_min_KMD_compare.text():
                     x_min = float(self.ui.x_min_KMD_compare.text())
@@ -1002,16 +1031,16 @@ class MolecularMapsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 800, 680
                     )
                 if "m/z" in frames.data_extract:
-                    mplcursors.cursor(multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            frames.data_extract["molecular_formula"].iloc[
-                                sel.target.index
-                            ]
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", m/z = "
-                            + str(frames.data_extract["m/z"].iloc[sel.target.index])
-                        ),
-                    )
+                            + str(data["m/z"].iloc[sel.target.index])
+                        )
 
         if gif == False:
             for i in frames:
@@ -1243,11 +1272,15 @@ class MolecularMapsMixin:
                         - (n_sample)
                         + sample_2,
                     ].astype(float)
+                    size = scale_dot_size(self.d_size, size)
+                    size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                    size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
                 else:
                     size = self.d_size
                     size_inf_neg = self.d_size
                     size_inf_pos = self.d_size
 
+                tooltip_data = {}
                 if self.ui.fc_all_md.isChecked():
                     plot_fun(
                         "scatter",
@@ -1258,6 +1291,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_neg,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_neg
                     plot_fun(
                         "scatter",
                         x=frames.data_inf_pos["nominal_mass"],
@@ -1267,6 +1301,7 @@ class MolecularMapsMixin:
                         edge=self.edge,
                         size=size_inf_pos,
                     )
+                    tooltip_data[plt.gci()] = frames.data_inf_pos
                 # plot_fun("scatter",x=frames.data_extract["C"],y=frames.data_extract["DBE"],d_color=frames.data_extract["fc"],dot_type=self.dot_type,edge=self.edge,cmap="RdYlGn",size = size)
                 plt.scatter(
                     frames.data_extract["nominal_mass"],
@@ -1279,6 +1314,7 @@ class MolecularMapsMixin:
                     edgecolor="black",
                     linewidths=0.7,
                 )
+                tooltip_data[plt.gci()] = frames.data_extract
 
                 if self.ui.x_min_MD_compare.text():
                     x_min = float(self.ui.x_min_MD_compare.text())
@@ -1344,16 +1380,16 @@ class MolecularMapsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 800, 680
                     )
                 if "m/z" in frames.data_extract:
-                    mplcursors.cursor(multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            frames.data_extract["molecular_formula"].iloc[
-                                sel.target.index
-                            ]
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", m/z = "
-                            + str(frames.data_extract["m/z"].iloc[sel.target.index])
-                        ),
-                    )
+                            + str(data["m/z"].iloc[sel.target.index])
+                        )
 
         if gif == False:
             for i in frames:
@@ -1545,9 +1581,7 @@ class MolecularMapsMixin:
                     )
                 if self.ui.CheckBox_fulle_comp.isChecked():
                     plt.axline((0, 1), (2, 3), color="black", linestyle=(0, (5, 5)))
-                plt.suptitle(
-                    f"{frames.classe_selected}", fontsize=font_size + 4, y=0.95, x=0.45
-                )
+                plt.suptitle(f"{frames.classe_selected}", fontsize=font_size + 4, x=0.45)
                 cbar = plt.colorbar()
                 if self.ui.radio_color_intensity_comp.isChecked():
                     cbar.set_label(
@@ -1591,31 +1625,22 @@ class MolecularMapsMixin:
                 name = name.replace("Rel_intens_", "")
                 name = name.replace(".csv", "")
                 name = name.replace(".xlsx", "")
-                plt.text(
-                    0.12,
-                    0.9,
-                    name,
-                    horizontalalignment="left",
-                    verticalalignment="center",
+                # Axes titles (unlike figure texts) are handled by tight_layout;
+                # long names wrap instead of overlapping the DBE text.
+                ax = plt.gca()
+                ax.set_title(
+                    textwrap.fill(name, width=20),
+                    loc="left",
                     fontsize=font_size - 1,
-                    transform=transf,
                 )
-                plt.text(
-                    0.68,
-                    0.9,
-                    dbe_text,
-                    horizontalalignment="center",
-                    verticalalignment="center",
-                    fontsize=font_size - 1,
-                    transform=transf,
-                )
+                ax.set_title(dbe_text, loc="right", fontsize=font_size - 1)
                 if gif == False:
                     mngr = plt.get_current_fig_manager()
                     mngr.window.setGeometry(
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(ax.collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
@@ -1625,6 +1650,9 @@ class MolecularMapsMixin:
                             + str(frames["DBE"].iloc[sel.target.index])
                         ),
                     )
+                self.collect_compare_figure(
+                    "DBE", frames.classe_selected, frames.sample_name
+                )
 
         if gif == False:
             for i in frames:
@@ -1674,7 +1702,7 @@ class MolecularMapsMixin:
 
             data_filtered = Select_classe(
                 classe_selected,
-                data_selected,
+                data_selected.copy(),
                 self.compared_datas.heteroatoms,
                 self.compared_datas.classes,
             )
@@ -1886,18 +1914,18 @@ class MolecularMapsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
                             + ", "
-                            + str(x_label)
+                            + str(frames.x_label)
                             + " : "
-                            + str(round(x_axes.iloc[sel.target.index], 4))
+                            + str(round(frames["x_axes"].iloc[sel.target.index], 4))
                             + ", "
-                            + str(y_label)
+                            + str(frames.y_label)
                             + " = "
-                            + str(round(y_axes.iloc[sel.target.index], 4))
+                            + str(round(frames["y_axes"].iloc[sel.target.index], 4))
                         ),
                     )
                 if (
@@ -1983,6 +2011,9 @@ class MolecularMapsMixin:
                         for patch in patches
                     ]
                     plt.legend(handles=patches_labels)
+                self.collect_compare_figure(
+                    "VK", frames.classe_selected, frames.sample_name
+                )
 
         if gif == False:
             for i in frames:
@@ -2160,7 +2191,7 @@ class MolecularMapsMixin:
                         x=x_data,
                         y=y_data,
                         d_color=third_dimension,
-                        size=1.5 * dot_size * frames["Normalized_intensity"],
+                        size=dot_size * frames["Normalized_intensity"],
                         dot_type=self.dot_type,
                         edge=self.edge,
                         cmap=self.color_map,
@@ -2221,14 +2252,14 @@ class MolecularMapsMixin:
                     plt.xlabel(x_label, fontsize=font_size + 4)
                     plt.ylabel(y_label, fontsize=font_size + 4)
                     if "molecular_formula" in frames:
-                        mplcursors.cursor(multiple=True).connect(
+                        mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                             "add",
                             lambda sel: sel.annotation.set_text(
                                 frames["molecular_formula"].iloc[sel.target.index]
                             ),
                         )
                     else:
-                        mplcursors.cursor(multiple=True).connect(
+                        mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                             "add",
                             lambda sel: sel.annotation.set_text(
                                 frames["m/z"].iloc[sel.target.index]
@@ -2264,6 +2295,13 @@ class MolecularMapsMixin:
                         mngr.window.setGeometry(
                             self.pos().x() + 940, self.pos().y() + 200, 640, 545
                         )
+                    self.collect_compare_figure(
+                        "KMD"
+                        if self.ui.stackedWidget_Kendrick_comp.currentIndex() == 0
+                        else "MD",
+                        frames.classe_selected,
+                        frames.sample_name,
+                    )
                 except:
                     QMessageBox.about(
                         self, "Error", "This heteroatom is not in datasets"
@@ -2430,7 +2468,7 @@ class MolecularMapsMixin:
                     x=frames["C"],
                     y=frames["OSc"],
                     d_color=frames["Normalized_intensity"],
-                    size=self.d_size * frames["point_size"],
+                    size=scale_dot_size(self.d_size, frames["point_size"]),
                     dot_type=self.dot_type,
                     edge=self.edge,
                     cmap=self.color_map,
@@ -2501,7 +2539,7 @@ class MolecularMapsMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
@@ -2511,6 +2549,9 @@ class MolecularMapsMixin:
                             + str(round(frames["OSc"].iloc[sel.target.index], 2))
                         ),
                     )
+                self.collect_compare_figure(
+                    "Kroll", frames.classe_selected, frames.sample_name
+                )
 
         if gif == False:
             for i in frames:
@@ -2771,36 +2812,22 @@ class MolecularMapsMixin:
                     )
 
                 if "m/z" in frames:
-                    mplcursors.cursor(ax1, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d1["molecular_formula"].iloc[sel.target.index]
+                    tooltip_data = {ax1: d1, ax2: d2, ax3: d3}
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", O/C = "
-                            + str(d1["O/C"].iloc[sel.target.index].round(3))
+                            + str(data["O/C"].iloc[sel.target.index].round(3))
                             + ", (M)AI = "
-                            + str(d1["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax2, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d2["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d2["O/C"].iloc[sel.target.index].round(3))
-                            + ", (M)AI = "
-                            + str(d2["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax3, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d3["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d3["O/C"].iloc[sel.target.index].round(3))
-                            + ", (M)AI = "
-                            + str(d3["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
+                            + str(data["AI"].iloc[sel.target.index].round(3))
+                        )
+                self.collect_compare_figure(
+                    "MAI", frames.classe_selected, frames.sample_name
+                )
 
         if gif == False:
             for i in frames:
@@ -3047,46 +3074,22 @@ class MolecularMapsMixin:
                     )
 
                 if "m/z" in frames:
-                    mplcursors.cursor(ax1, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d1["molecular_formula"].iloc[sel.target.index]
+                    tooltip_data = {ax1: d1, ax2: d2, ax3: d3, ax4: d4}
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", O/C = "
-                            + str(d1["O/C"].iloc[sel.target.index].round(3))
+                            + str(data["O/C"].iloc[sel.target.index].round(3))
                             + ", MCR = "
-                            + str(d1["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax2, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d2["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d2["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d2["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax3, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d3["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d3["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d3["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax4, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d4["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d4["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d4["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
+                            + str(data["MCR"].iloc[sel.target.index].round(3))
+                        )
+                self.collect_compare_figure(
+                    "MCR", frames.classe_selected, frames.sample_name
+                )
 
         if gif == False:
             for i in frames:

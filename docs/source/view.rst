@@ -8,6 +8,12 @@ such as carbon number (#C), unsaturation or double bond equivalents (DBE), or el
 ratios (H/C, O/C). Selected examples of the basic representations are represented in
 the folowing figure and found in the GUI under the “View” tab.
 
+On interactive plots, click a data point to display its annotation. Annotations
+belong only to the graph clicked, even when several plot windows are open.
+You can keep annotations for several different points and drag them to reposition
+them. Dragging an annotation on a DBE plot does not change the plotting area or
+the axis limits.
+
 .. figure:: img/Basic_plots.png
     :align: center
     :width: 600

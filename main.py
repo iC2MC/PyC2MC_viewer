@@ -26,6 +26,7 @@ except:
     splash = False
     pass
 matplotlib.use("qt5agg")
+matplotlib.rcParams["figure.autolayout"] = True  # tight_layout() on every figure
 import matplotlib.pyplot as plt
 
 os.environ["QT_FONT_DPI"] = "96"  # FIX Problem for High DPI and Scale above 100%
