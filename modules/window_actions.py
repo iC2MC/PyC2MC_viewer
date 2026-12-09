@@ -1,6 +1,12 @@
 from modules.controller_dependencies import *
+import re
+
 
 class WindowActionsMixin:
+    # (figure, file name) pairs collected while the compare figures are being saved
+    compare_figures = None
+    compare_save_folder = ""
+
     def start_splitfinder(self):
         """
         Starts the SplitFinder module.
@@ -266,6 +272,144 @@ class WindowActionsMixin:
         elif ind == 5:  # EV variables
             self.envt_selector_compare(gif=True)
 
+    def compare_save_available(self):
+        """
+        The save button is available on every Compare page except the fold change maps.
+        """
+        return (
+            self.ui.Compare_stacked_widget.currentWidget()
+            is not self.ui.page_molecular_cartographies
+        )
+
+    def update_compare_save_button(self, *_):
+        """
+        Shows the "Plot and Save as PNG" button only where it is available.
+        """
+        self.ui.plot_compare_save.setVisible(self.compare_save_available())
+
+    def comparePlotSave(self):
+        """
+        Plots the figures of the Compare tab like the Plot button does, then
+        saves each of them as a PNG in a folder chosen by the user.
+        """
+        if self.compare_figures is not None or not self.compare_save_available():
+            return
+        folder = QtWidgets.QFileDialog.getExistingDirectory(
+            self,
+            "Choose the folder where the figures will be saved",
+            self.compare_save_folder,
+        )
+        if not folder:
+            return
+        folder = os.path.normpath(folder)
+        self.compare_save_folder = folder
+        self.compare_figures = []
+        try:
+            self.comparePlot()
+            figures = self.compare_figures
+        finally:
+            self.compare_figures = None
+        self.save_compare_figures(figures, folder)
+
+    def collect_compare_figure(self, graph_type, classe=None, sample=None):
+        """
+        Registers the current figure so that comparePlotSave saves it.
+        Does nothing when the figures are only plotted.
+        """
+        if self.compare_figures is not None:
+            self.compare_figures.append(
+                (plt.gcf(), self.compare_figure_name(graph_type, classe, sample))
+            )
+
+    @staticmethod
+    def compare_sample_name(sample):
+        """
+        Sample name without its "Rel_intens_" prefix and its file extension.
+        """
+        return re.sub(
+            r"^Rel_intens_|\.(csv|asc|xlsx|xls)$",
+            "",
+            str(sample),
+            flags=re.IGNORECASE,
+        )
+
+    @staticmethod
+    def compare_figure_name(graph_type, classe=None, sample=None):
+        """
+        File name (without extension) of a compare figure: graph type, selected
+        class (if any) and sample name without its extension, joined by "_".
+        A figure gathering several classes or samples lists them joined by "+".
+        """
+        parts = [graph_type]
+        if classe:
+            classes = [classe] if isinstance(classe, str) else classe
+            parts.append("+".join(str(c) for c in classes))
+        if sample:
+            samples = [sample] if isinstance(sample, str) else sample
+            parts.append(
+                "+".join(WindowActionsMixin.compare_sample_name(s) for s in samples)
+            )
+        name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", "_".join(parts))
+        # Keeps the full path under the Windows limit
+        return name[:120].rstrip(" .")
+
+    def save_compare_figures(self, figures, folder):
+        """
+        Saves the (figure, file name) pairs as PNG files in folder, with the
+        "Save DPI" parameter. Existing files are overwritten only if the user agrees.
+        """
+        if not figures:
+            QMessageBox.about(
+                self, "FYI box", "No figure was plotted, so nothing was saved."
+            )
+            return
+
+        paths = []
+        used_names = set()
+        for fig, name in figures:
+            unique_name, n = name, 2
+            while unique_name.lower() in used_names:
+                unique_name = f"{name}_{n}"
+                n += 1
+            used_names.add(unique_name.lower())
+            paths.append((fig, os.path.join(folder, unique_name + ".png")))
+
+        existing = [path for fig, path in paths if os.path.exists(path)]
+        overwrite = True
+        if existing:
+            overwrite_msg = (
+                f"{len(existing)} file(s) with the same name already exist in this "
+                "directory. Would you like to overwrite them ?"
+            )
+            overwrite = (
+                QMessageBox.question(
+                    self, "Message", overwrite_msg, QMessageBox.Yes, QMessageBox.No
+                )
+                == QMessageBox.Yes
+            )
+
+        saved, kept, failed = 0, 0, []
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
+        try:
+            for fig, path in paths:
+                if path in existing and not overwrite:
+                    kept += 1
+                    continue
+                try:
+                    fig.savefig(path)
+                    saved += 1
+                except OSError:
+                    failed.append(os.path.basename(path))
+        finally:
+            QtWidgets.QApplication.restoreOverrideCursor()
+
+        msg = f"{saved} figure(s) saved in {folder}."
+        if kept:
+            msg += f"\n{kept} existing file(s) were not overwritten."
+        if failed:
+            msg += "\nCould not save: " + ", ".join(failed) + ". Check if they are open."
+        QMessageBox.about(self, "FYI box", msg)
+
     def statsPlot(self):
         """
         Select plot to draw from Stats tab
@@ -299,6 +443,7 @@ class WindowActionsMixin:
         self.ui.plot_button_view.setEnabled(True)
         self.ui.plot_compare.setEnabled(True)
         self.ui.plot_compare_GIF.setEnabled(True)
+        self.ui.plot_compare_save.setEnabled(True)
         self.ui.radio_composition.setEnabled(True)
         self.ui.radio_error_plots.setEnabled(True)
         self.ui.radio_distributions.setEnabled(True)

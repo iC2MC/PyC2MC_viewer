@@ -1,4 +1,5 @@
 from modules.controller_dependencies import *
+import textwrap
 
 class ComparisonMixin:
     def pl_comp_KMD(self, gif=False):
@@ -214,11 +215,15 @@ class ComparisonMixin:
                     - (n_sample)
                     + sample_2,
                 ].astype(float)
+                size = scale_dot_size(self.d_size, size)
+                size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
             else:
                 size = self.d_size
                 size_inf_neg = self.d_size
                 size_inf_pos = self.d_size
 
+            tooltip_data = {}
             if self.ui.fc_all_kmd_stats.isChecked():
                 plot_fun(
                     "scatter",
@@ -229,6 +234,7 @@ class ComparisonMixin:
                     edge=self.edge,
                     size=size_inf_neg,
                 )
+                tooltip_data[plt.gci()] = frames.data_inf_neg
                 plot_fun(
                     "scatter",
                     x=frames.data_inf_pos["Kendrick nominal mass"],
@@ -238,6 +244,7 @@ class ComparisonMixin:
                     edge=self.edge,
                     size=size_inf_pos,
                 )
+                tooltip_data[plt.gci()] = frames.data_inf_pos
             # plot_fun("scatter",x=frames.data_extract["C"],y=frames.data_extract["DBE"],d_color=frames.data_extract["fc"],dot_type=self.dot_type,edge=self.edge,cmap="RdYlGn",size = size)
             plt.scatter(
                 frames.data_extract["Kendrick nominal mass"],
@@ -250,6 +257,7 @@ class ComparisonMixin:
                 edgecolor="black",
                 linewidths=0.7,
             )
+            tooltip_data[plt.gci()] = frames.data_extract
 
             if self.ui.x_min_KMD_stats.text():
                 x_min = float(self.ui.x_min_KMD_stats.text())
@@ -299,11 +307,11 @@ class ComparisonMixin:
                     self.pos().x() + 940, self.pos().y() + 200, 800, 680
                 )
             if "m/z" in frames.data_extract:
-                mplcursors.cursor(multiple=True).connect(
+                mplcursors.cursor(tooltip_data, multiple=True).connect(
                     "add",
                     lambda sel: sel.annotation.set_text(
                         "m/z = "
-                        + str(frames.data_extract["m/z"].iloc[sel.target.index])
+                        + str(tooltip_data[sel.artist]["m/z"].iloc[sel.target.index])
                     ),
                 )
 
@@ -511,11 +519,15 @@ class ComparisonMixin:
                     - (n_sample)
                     + sample_2,
                 ].astype(float)
+                size = scale_dot_size(self.d_size, size)
+                size_inf_neg = scale_dot_size(self.d_size, size_inf_neg)
+                size_inf_pos = scale_dot_size(self.d_size, size_inf_pos)
             else:
                 size = self.d_size
                 size_inf_neg = self.d_size
                 size_inf_pos = self.d_size
 
+            tooltip_data = {}
             if self.ui.fc_all_md_stats.isChecked():
                 plot_fun(
                     "scatter",
@@ -526,6 +538,7 @@ class ComparisonMixin:
                     edge=self.edge,
                     size=size_inf_neg,
                 )
+                tooltip_data[plt.gci()] = frames.data_inf_neg
                 plot_fun(
                     "scatter",
                     x=frames.data_inf_pos["Kendrick nominal mass"],
@@ -535,6 +548,7 @@ class ComparisonMixin:
                     edge=self.edge,
                     size=size_inf_pos,
                 )
+                tooltip_data[plt.gci()] = frames.data_inf_pos
             # plot_fun("scatter",x=frames.data_extract["C"],y=frames.data_extract["DBE"],d_color=frames.data_extract["fc"],dot_type=self.dot_type,edge=self.edge,cmap="RdYlGn",size = size)
             plt.scatter(
                 frames.data_extract["Kendrick nominal mass"],
@@ -547,6 +561,7 @@ class ComparisonMixin:
                 edgecolor="black",
                 linewidths=0.7,
             )
+            tooltip_data[plt.gci()] = frames.data_extract
 
             if self.ui.x_min_MD_stats.text():
                 x_min = float(self.ui.x_min_MD_stats.text())
@@ -596,11 +611,11 @@ class ComparisonMixin:
                     self.pos().x() + 940, self.pos().y() + 200, 800, 680
                 )
             if "m/z" in frames.data_extract:
-                mplcursors.cursor(multiple=True).connect(
+                mplcursors.cursor(tooltip_data, multiple=True).connect(
                     "add",
                     lambda sel: sel.annotation.set_text(
                         "m/z = "
-                        + str(frames.data_extract["m/z"].iloc[sel.target.index])
+                        + str(tooltip_data[sel.artist]["m/z"].iloc[sel.target.index])
                     ),
                 )
 
@@ -894,22 +909,25 @@ class ComparisonMixin:
                 if plt.get_fignums():
                     plt.close("all")
             fig = plt.figure()
+            tooltip_data = {}
             if self.ui.checkBox_extract_only.isChecked() == False:
                 plt.scatter(
                     df["col1"],
                     df["col2"],
                     color=[0, 0, 0, 0.1],
-                    s=df["normalized_intensity"] * dot_size / 100,
+                    s=scale_dot_size(dot_size, df["normalized_intensity"]),
                 )
+                tooltip_data[plt.gci()] = df
             for k in list_series_index:
                 d_series = data_filtered[data_filtered["id"] == k + 1]
                 plt.scatter(
                     d_series["Kendrick nominal mass"],
                     d_series["Kendrick mass defect"],
                     color=list_color[k],
-                    s=(d_series["normalized_intensity"]) * dot_size / 100,
+                    s=scale_dot_size(dot_size, df["normalized_intensity"], d_series["normalized_intensity"])[1],
                     edgecolors="black",
                 )
+                tooltip_data[plt.gci()] = d_series
 
             plt.clim(0, n_series)
 
@@ -927,10 +945,10 @@ class ComparisonMixin:
                 plt.gca().set_ylim(top=KMD_max)
             plt.xlabel("Kendrick nominal mass")
             plt.ylabel("Kendrick mass defect")
-            mplcursors.cursor(multiple=True).connect(
+            mplcursors.cursor(tooltip_data, multiple=True).connect(
                 "add",
                 lambda sel: sel.annotation.set_text(
-                    d_series["m/z"].iloc[sel.target.index]
+                    tooltip_data[sel.artist]["m/z"].iloc[sel.target.index]
                 ),
             )
             mngr = plt.get_current_fig_manager()
@@ -1173,7 +1191,7 @@ class ComparisonMixin:
                         x=frames[x_data],
                         y=frames[y_data],
                         d_color=frames["third_dimension"],
-                        size=1.5 * dot_size * frames["normalized_intensity"],
+                        size=scale_dot_size(dot_size, frames["normalized_intensity"]),
                         dot_type=self.dot_type,
                         edge=self.edge,
                         cmap=self.color_map,
@@ -1210,14 +1228,14 @@ class ComparisonMixin:
                     plt.xlabel(x_label, fontsize=font_size + 4)
                     plt.ylabel(y_label, fontsize=font_size + 4)
                     if "molecular_formula" in frames:
-                        mplcursors.cursor(multiple=True).connect(
+                        mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                             "add",
                             lambda sel: sel.annotation.set_text(
                                 frames["molecular_formula"].iloc[sel.target.index]
                             ),
                         )
                     else:
-                        mplcursors.cursor(multiple=True).connect(
+                        mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                             "add",
                             lambda sel: sel.annotation.set_text(
                                 frames["m/z"].iloc[sel.target.index]
@@ -1394,7 +1412,7 @@ class ComparisonMixin:
                 df["col1"],
                 df["col2"],
                 color=[0, 0, 0, 0.1],
-                s=df["normalized_intensity"] * dot_size / 100,
+                s=scale_dot_size(dot_size, df["normalized_intensity"]),
             )
         for k in list_series_index:
             d_series = data_filtered[data_filtered["id"] == k + 1]
@@ -1402,7 +1420,7 @@ class ComparisonMixin:
                 d_series["Kendrick nominal mass"],
                 d_series["Kendrick mass defect"],
                 color=list_color[k],
-                s=(d_series["normalized_intensity"]) * dot_size / 100,
+                s=scale_dot_size(dot_size, df["normalized_intensity"], d_series["normalized_intensity"])[1],
                 edgecolors="black",
             )
 
@@ -1428,7 +1446,7 @@ class ComparisonMixin:
         plt.gca().legend(leg, fontsize=font_size - 4)
 
         mplcursors.cursor(
-            multiple=True
+            plt.gca().collections, multiple=True
         )  # .connect("add", lambda sel: sel.annotation.set_text(target))
         mngr = plt.get_current_fig_manager()
         mngr.window.setGeometry(self.pos().x() + 940, self.pos().y() + 200, 640, 545)
@@ -1656,7 +1674,7 @@ class ComparisonMixin:
                     x=frames["C"],
                     y=frames["OSc"],
                     d_color=frames["Normalized_intensity"],
-                    size=self.d_size * frames["point_size"],
+                    size=scale_dot_size(self.d_size, frames["point_size"]),
                     dot_type=self.dot_type,
                     edge=self.edge,
                     cmap=self.color_map,
@@ -1714,7 +1732,7 @@ class ComparisonMixin:
                         self.pos().x() + 940, self.pos().y() + 200, 1000, 437
                     )
                 if "m/z" in frames:
-                    mplcursors.cursor(multiple=True).connect(
+                    mplcursors.cursor(plt.gca().collections, multiple=True).connect(
                         "add",
                         lambda sel: sel.annotation.set_text(
                             frames["molecular_formula"].iloc[sel.target.index]
@@ -1962,36 +1980,19 @@ class ComparisonMixin:
                     )
 
                 if "m/z" in frames:
-                    mplcursors.cursor(ax1, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d1["molecular_formula"].iloc[sel.target.index]
+                    tooltip_data = {ax1: d1, ax2: d2, ax3: d3}
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", O/C = "
-                            + str(d1["O/C"].iloc[sel.target.index].round(3))
+                            + str(data["O/C"].iloc[sel.target.index].round(3))
                             + ", (M)AI = "
-                            + str(d1["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax2, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d2["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d2["O/C"].iloc[sel.target.index].round(3))
-                            + ", (M)AI = "
-                            + str(d2["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax3, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d3["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d3["O/C"].iloc[sel.target.index].round(3))
-                            + ", (M)AI = "
-                            + str(d3["AI"].iloc[sel.target.index].round(3))
-                        ),
-                    )
+                            + str(data["AI"].iloc[sel.target.index].round(3))
+                        )
 
         if gif == False:
             for i in frames:
@@ -2214,46 +2215,19 @@ class ComparisonMixin:
                     )
 
                 if "m/z" in frames:
-                    mplcursors.cursor(ax1, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d1["molecular_formula"].iloc[sel.target.index]
+                    tooltip_data = {ax1: d1, ax2: d2, ax3: d3, ax4: d4}
+                    cursor = mplcursors.cursor(tooltip_data, multiple=True)
+
+                    @cursor.connect("add")
+                    def on_add(sel):
+                        data = tooltip_data[sel.artist]
+                        sel.annotation.set_text(
+                            data["molecular_formula"].iloc[sel.target.index]
                             + ", O/C = "
-                            + str(d1["O/C"].iloc[sel.target.index].round(3))
+                            + str(data["O/C"].iloc[sel.target.index].round(3))
                             + ", MCR = "
-                            + str(d1["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax2, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d2["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d2["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d2["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax3, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d3["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d3["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d3["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
-                    mplcursors.cursor(ax4, multiple=True).connect(
-                        "add",
-                        lambda sel: sel.annotation.set_text(
-                            d4["molecular_formula"].iloc[sel.target.index]
-                            + ", O/C = "
-                            + str(d4["O/C"].iloc[sel.target.index].round(3))
-                            + ", MCR = "
-                            + str(d4["MCR"].iloc[sel.target.index].round(3))
-                        ),
-                    )
+                            + str(data["MCR"].iloc[sel.target.index].round(3))
+                        )
 
         if gif == False:
             for i in frames:
@@ -2484,11 +2458,15 @@ class ComparisonMixin:
                 ax.bar(classes["variable"], classes["number"])
                 plt.ylabel("Number of attribution", fontsize=font_size + 2)
             plt.suptitle("Heteroatom class distribution", fontsize=font_size + 2)
-            plt.xticks(fontsize=font_size, rotation=45)
+            plt.xticks(fontsize=font_size)
             plt.yticks(fontsize=font_size)
             mngr = plt.get_current_fig_manager()
             mngr.window.setGeometry(
                 self.pos().x() + 940, self.pos().y() + 200, 640, 545
+            )
+            fit_xtick_labels(ax)
+            self.collect_compare_figure(
+                "Composition", sample=list(self.name.values())
             )
             plt.show()
         elif self.ui.radio_one_by_one.isChecked():
@@ -2536,7 +2514,7 @@ class ComparisonMixin:
 
             ax.set_xticks(range(len(leg)))
             ax.set_xticklabels(leg)
-            cursor = mplcursors.cursor(multiple=True)
+            cursor = mplcursors.cursor(ax.containers, multiple=True)
 
             @cursor.connect("add")
             def on_add(sel):
@@ -2554,13 +2532,71 @@ class ComparisonMixin:
 
             plt.gca().legend(leg_2, fontsize=font_size - 4)
             plt.suptitle("Heteroatom class distribution", fontsize=font_size + 2)
-            plt.xticks(fontsize=font_size, rotation=45)
+            plt.xticks(fontsize=font_size)
             plt.yticks(fontsize=font_size)
             mngr = plt.get_current_fig_manager()
             mngr.window.setGeometry(
                 self.pos().x() + 940, self.pos().y() + 200, 640, 545
             )
+            fit_xtick_labels(ax)
+            self.collect_compare_figure(
+                "Composition", sample=list(self.name.values())
+            )
             plt.show()
+        elif self.ui.radio_one_figure_per_sample.isChecked():
+            # One figure is opened per sample, so the one opened above is not used
+            plt.close(fig)
+            if classes.empty:
+                QMessageBox.about(
+                    self, "FYI box", "No class to display with these settings."
+                )
+                return
+            for sample_index, sample in enumerate(self.name.values()):
+                self.plot_composition_sample(classes, sample_index, sample, font_size)
+            plt.show()
+
+    def plot_composition_sample(self, classes, sample_index, sample, font_size):
+        """
+        Composition figure of a single sample for the compare menu. The classes
+        keep the order of the other display modes, so the figures can be compared.
+        """
+        if self.ui.radio_comp_int_compare.isChecked():
+            heights = [per_sample[sample_index] for per_sample in classes.per_datas]
+            y_label = "Relative intensity (%)"
+            quantity = "Rel. Intensity"
+        else:
+            counts = [per_sample[sample_index] for per_sample in classes.per_datas_nb]
+            total = sum(counts)
+            heights = [100 * count / total if total else 0 for count in counts]
+            y_label = "Number of attribution (%)"
+            quantity = "Nb. Attrib."
+        names = list(classes["variable"])
+
+        _, ax = plt.subplots()
+        ax.bar(names, heights)
+        plt.suptitle("Heteroatom class distribution", fontsize=font_size + 2)
+        plt.title(
+            textwrap.fill(self.compare_sample_name(sample), width=40),
+            fontsize=font_size,
+        )
+        plt.ylabel(y_label, fontsize=font_size + 2)
+        plt.xticks(fontsize=font_size)
+        plt.yticks(fontsize=font_size)
+        mngr = plt.get_current_fig_manager()
+        mngr.window.setGeometry(self.pos().x() + 940, self.pos().y() + 200, 640, 545)
+        fit_xtick_labels(ax)
+
+        # The cursor is bound to this figure only, as the other ones stay open
+        cursor = mplcursors.cursor(ax, multiple=True)
+
+        @cursor.connect("add")
+        def on_add(sel):
+            index = sel.target.index
+            sel.annotation.set_text(
+                f"{names[index]}: {quantity} = {round(heights[index], 2)}%"
+            )
+
+        self.collect_compare_figure("Composition", sample=sample)
 
     def plot_distrib_compare(self, gif=False):
         """
@@ -2896,7 +2932,7 @@ class ComparisonMixin:
                     mngr.window.setGeometry(
                         self.pos().x() + 940, self.pos().y() + 200, 640, 545
                     )
-                cursor = mplcursors.cursor(multiple=True)
+                cursor = mplcursors.cursor(plt.gca().containers, multiple=True)
 
                 @cursor.connect("add")
                 def on_add(sel):
@@ -2907,6 +2943,12 @@ class ComparisonMixin:
                         anncoords="offset points",
                     )
                     sel.annotation.xy = (x + width / 2, y + height)
+
+                self.collect_compare_figure(
+                    "Distribution-" + x_label.lstrip("#"),
+                    frames.classe_selected,
+                    list(self.name.values()),
+                )
 
         if gif == False:
             for i in frames:
@@ -2930,21 +2972,22 @@ class ComparisonMixin:
         """
         self.read_param()
         font_size = self.fontsize
-        if self.ui.checkBox_old_figures.isChecked():
-            if plt.get_fignums():
-                plt.close("all")
-        fig = plt.figure()
-
-        data_selected = self.compared_datas
-
+        if self.ui.font_size.text():
+            font_size = float(self.ui.font_size.text())
         item_classes = self.ui.list_classes_mass_spec_comp.selectedItems()
         if not item_classes:
             return
-        leg = list()
-        for i in range(len(item_classes)):
-            classe_selected = item_classes[i].data(self.USERDATA_ROLE)
+        if self.ui.checkBox_old_figures.isChecked():
+            if plt.get_fignums():
+                plt.close("all")
+
+        data_selected = self.compared_datas
+        classes = [item.data(self.USERDATA_ROLE) for item in item_classes]
+        # (color, legend patch, class peaks) for each selected class
+        spectra = []
+        for i, item in enumerate(item_classes):
             data_filtered = Select_classe(
-                classe_selected,
+                classes[i],
                 data_selected.df,
                 data_selected.heteroatoms,
                 data_selected.classes,
@@ -2953,8 +2996,16 @@ class ComparisonMixin:
                 by=["summed_intensity"], ascending=True
             )
             c = color_list[(i + 1) % 10 - 1]
-            patch = mpatches.Patch(color=c, label=item_classes[i].text())
-            leg.append(patch)
+            spectra.append(
+                (c, mpatches.Patch(color=c, label=item.text()), data_filtered)
+            )
+
+        if self.ui.radio_spectrum_one_figure_per_sample.isChecked():
+            self.plot_spectrum_samples(spectra, classes, font_size)
+            return
+
+        plt.figure()
+        for c, _, data_filtered in spectra:
             plt.stem(
                 data_filtered["m/z"],
                 data_filtered["summed_intensity"],
@@ -2962,30 +3013,93 @@ class ComparisonMixin:
                 markerfmt=" ",
                 basefmt="k",
             )
-        if self.ui.mz_min_2.text():
-            mz_min_2 = float(self.ui.mz_min_2.text())
-            plt.gca().set_xlim(left=mz_min_2)
-        if self.ui.mz_max_2.text():
-            mz_max_2 = float(self.ui.mz_max_2.text())
-            plt.gca().set_xlim(right=mz_max_2)
-        if self.ui.intens_min.text():
-            intens_min = float(self.ui.intens_min.text())
-            plt.gca().set_ylim(bottom=intens_min)
-        if self.ui.intens_max.text():
-            intens_max = float(self.ui.intens_max.text())
-            plt.gca().set_ylim(top=intens_max)
-        if self.ui.font_size.text():
-            font_size = float(self.ui.font_size.text())
-        plt.gca().legend(handles=leg, fontsize=font_size - 2)
-        plt.xlabel("m/z", fontsize=font_size + 2, style="italic")
-        plt.ylabel("Intensity", fontsize=font_size + 2)
-        plt.xticks(fontsize=font_size)
-        plt.yticks(fontsize=font_size)
-        yaxes = plt.gca().yaxis
-        yaxes.offsetText.set_fontsize(font_size)
+        self.format_spectrum_compare(
+            plt.gca(), [patch for _, patch, _ in spectra], "Intensity", font_size
+        )
+        self.collect_compare_figure("MassSpectrum", classes, list(self.name.values()))
+        plt.show()
+
+    def plot_spectrum_samples(self, spectra, classes, font_size):
+        """
+        One mass spectrum per sample for the compare menu, with the absolute
+        intensities of the sample. Every figure shares the same axis limits,
+        so the samples can be compared.
+        """
+        samples = list(self.name.values())
+        peaks_per_sample = []
+        for sample in samples:
+            column = "Abs_intens_" + str(sample)
+            peaks = []
+            for c, _, data_filtered in spectra:
+                intensity = data_filtered[column].astype(float)
+                kept = intensity > 0
+                peaks.append(
+                    (c, data_filtered["m/z"][kept].astype(float), intensity[kept])
+                )
+            peaks_per_sample.append(peaks)
+        if not any(len(mz) for peaks in peaks_per_sample for _, mz, _ in peaks):
+            QMessageBox.about(
+                self, "FYI box", "No peak to display for the selected classes."
+            )
+            return
+
+        legend = [patch for _, patch, _ in spectra]
+        axes = []
+        for sample, peaks in zip(samples, peaks_per_sample):
+            _, ax = plt.subplots()
+            for c, mz, intensity in peaks:
+                if len(mz):
+                    ax.stem(
+                        mz,
+                        intensity,
+                        linefmt=c,
+                        markerfmt=" ",
+                        basefmt="k",
+                    )
+            ax.set_title(
+                textwrap.fill(self.compare_sample_name(sample), width=40),
+                fontsize=font_size,
+            )
+            axes.append((ax, any(len(mz) for _, mz, _ in peaks)))
+
+        # Common limits: union of the automatic limits of the figures with peaks
+        with_peaks = [ax for ax, has_peaks in axes if has_peaks]
+        x_limits = (
+            min(ax.get_xlim()[0] for ax in with_peaks),
+            max(ax.get_xlim()[1] for ax in with_peaks),
+        )
+        y_limits = (
+            min(ax.get_ylim()[0] for ax in with_peaks),
+            max(ax.get_ylim()[1] for ax in with_peaks),
+        )
+        for (ax, _), sample in zip(axes, samples):
+            ax.set_xlim(x_limits)
+            ax.set_ylim(y_limits)
+            plt.figure(ax.figure.number)
+            self.format_spectrum_compare(ax, legend, "Absolute intensity", font_size)
+            self.collect_compare_figure("MassSpectrum", classes, sample)
+        plt.show()
+
+    def format_spectrum_compare(self, ax, legend, y_label, font_size):
+        """
+        Range (from the compare Range fields), labels and window of a compare
+        mass spectrum. The figure of ax must be the current one.
+        """
+        if self.ui.mz_min_4.text():
+            ax.set_xlim(left=float(self.ui.mz_min_4.text()))
+        if self.ui.mz_max_4.text():
+            ax.set_xlim(right=float(self.ui.mz_max_4.text()))
+        if self.ui.intens_min_2.text():
+            ax.set_ylim(bottom=float(self.ui.intens_min_2.text()))
+        if self.ui.intens_max_2.text():
+            ax.set_ylim(top=float(self.ui.intens_max_2.text()))
+        ax.legend(handles=legend, fontsize=font_size - 2)
+        ax.set_xlabel("m/z", fontsize=font_size + 2, style="italic")
+        ax.set_ylabel(y_label, fontsize=font_size + 2)
+        ax.tick_params(labelsize=font_size)
+        ax.yaxis.offsetText.set_fontsize(font_size)
         mngr = plt.get_current_fig_manager()
         mngr.window.setGeometry(self.pos().x() + 940, self.pos().y() + 200, 640, 545)
-        plt.show()
 
     def compare_calculation(self):
         """
@@ -2994,6 +3108,7 @@ class ComparisonMixin:
 
         self.ui.plot_compare.setEnabled(False)
         self.ui.plot_compare_GIF.setEnabled(False)
+        self.ui.plot_compare_save.setEnabled(False)
         self.ui.status_compare.setStyleSheet(
             "background-color: rgb(255, 150, 0); border-radius: 12px; color: white"
         )
@@ -3181,6 +3296,7 @@ class ComparisonMixin:
             n = n + 1
         self.ui.plot_compare.setEnabled(True)
         self.ui.plot_compare_GIF.setEnabled(True)
+        self.ui.plot_compare_save.setEnabled(True)
         self.ui.list_classes_distrib_compare.setCurrentRow(0)
         self.ui.list_compare_sample_1.clear()
         self.ui.list_compare_sample_2.clear()

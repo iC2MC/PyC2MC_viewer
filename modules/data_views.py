@@ -107,6 +107,7 @@ class DataViewsMixin:
             self.ui.plot_button_view.setEnabled(False)
             self.ui.plot_compare.setEnabled(False)
             self.ui.plot_compare_GIF.setEnabled(False)
+            self.ui.plot_compare_save.setEnabled(False)
             return
 
         if "PC1" in self.data.df:

@@ -866,6 +866,11 @@ class MainWindow(
         ##Overview
         self.ui.plot_compare.clicked.connect(self.comparePlot)
         self.ui.plot_compare_GIF.clicked.connect(self.comparePlotGIF)
+        self.ui.plot_compare_save.clicked.connect(self.comparePlotSave)
+        self.ui.Compare_stacked_widget.currentChanged.connect(
+            self.update_compare_save_button
+        )
+        self.update_compare_save_button()
 
         ##FC maps
         ### KMD

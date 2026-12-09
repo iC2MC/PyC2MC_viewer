@@ -10,6 +10,17 @@ preprocessing operation is completed, the user is able to plot several simple re
 well as DBE vs #C maps and van Krevelen plots using a calculated fold change (FC) as color coding. Two analyses among the merged data can be selected to calculate fold
 change values based on the intensity ratio of each peak between the two analyses.
 
+In the Overview section, the composition and the mass spectrum can be displayed
+for all the samples together or with one figure per sample ("1 figure/sample").
+Per-sample mass spectra show the absolute intensities of each sample and share
+the same axis limits so they can be compared; the "Range" fields of the mass
+spectrum page override these limits.
+
+On interactive plots, clicking a data point adds an annotation only to that
+graph, without duplicating annotations when other View or Compare windows are
+open. Several different points can remain annotated, and annotations can be
+dragged to reposition them.
+
 .. figure:: img/FC.png
     :align: center
     :width: 600
