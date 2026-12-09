@@ -1,6 +1,5 @@
 <RCC>
   <qresource prefix="images">
-    <file>images/images/splash.jpg</file>
     <file>images/images/Py2CMC_icon.png</file>
     <file>images/images/Logo PyC2MC.png</file>
   </qresource>
