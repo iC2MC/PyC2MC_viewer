@@ -3,6 +3,7 @@ import os
 import numpy as np
 import chemparse as cp
 import math
+import textwrap
 from src.processing.merge_function import merge_file, merge_for_compare
 from src.processing.merge_csv_from_same_spectrum import merge_Multicsv
 from src.processing.fuse_replicates import fuse_replicates
@@ -15,7 +16,7 @@ from src.stats.HCA_function import plot_dendrogram
 from src.stats.PCA_function import plot_pca
 from src.stats.volcano_function import Make_Volcano
 from src.processing.merge_unattributed import merge_non_attributed
-from PyQt5 import QtCore, QtGui, QtWidgets, QtSvg, uic
+from PyQt5 import QtCore, QtGui, QtWidgets, QtSvg
 from src.pyc2mc_ui import Ui_PyC2MC
 from PyQt5.QtWidgets import QMessageBox, QLineEdit, QInputDialog, QTableWidgetItem
 from matplotlib.animation import FuncAnimation, PillowWriter
@@ -38,7 +39,4 @@ import time
 from sklearn.cluster import AgglomerativeClustering
 from scipy.cluster.hierarchy import dendrogram
 from scipy import stats
-import imageio
-from PIL import Image, ImageSequence
-from IPython import display
-from modules.plot_helpers import color_list, plot_fun
+from modules.plot_helpers import color_list, fit_xtick_labels, plot_fun, scale_dot_size
